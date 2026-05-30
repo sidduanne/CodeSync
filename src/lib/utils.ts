@@ -11,24 +11,34 @@ type Interview = Doc<"interviews">;
 type User = Doc<"users">;
 
 export const groupInterviews = (interviews: Interview[]) => {
-  if (!interviews) return {};
+  const now = new Date();
 
-  return interviews.reduce((acc: any, interview: Interview) => {
-    const date = new Date(interview.startTime);
-    const now = new Date();
+  return interviews.reduce(
+    (acc, interview) => {
+      const startTime = new Date(interview.startTime);
+      
+      // Calculate the end time: start time + 30 minutes (in milliseconds)
+      // 30 minutes * 60 seconds * 1000 milliseconds = 1,800,000 ms
+      const endTime = new Date(startTime.getTime() + 30 * 60 * 1000);
 
-    if (interview.status === "succeeded") {
-      acc.succeeded = [...(acc.succeeded || []), interview];
-    } else if (interview.status === "failed") {
-      acc.failed = [...(acc.failed || []), interview];
-    } else if (isBefore(date, now)) {
-      acc.completed = [...(acc.completed || []), interview];
-    } else if (isAfter(date, now)) {
-      acc.upcoming = [...(acc.upcoming || []), interview];
-    }
+      // If it's upcoming but the 30-minute window has completely passed, move it to completed
+      if (interview.status === "upcoming" && endTime < now) {
+        acc.completed.push(interview);
+        return acc;
+      }
 
-    return acc;
-  }, {});
+      // Otherwise, group by its actual database status
+      const status = interview.status;
+      if (acc[status]) {
+        acc[status].push(interview);
+      } else {
+        acc[status] = [interview];
+      }
+
+      return acc;
+    },
+    { upcoming: [], completed: [], succeeded: [], failed: [] } as Record<string, Interview[]>
+  );
 };
 
 export const getCandidateInfo = (users: User[], candidateId: string) => {
