@@ -168,12 +168,12 @@ function CodeEditor() {
       <ResizablePanel defaultSize={60} maxSize={100}>
         <div className="h-full relative">
           <Editor
+            key={`${selectedQuestion.id}-${language}`}
             height={"100%"}
             defaultLanguage={language}
             language={language}
             theme="vs-dark"
-            value={code}
-            onChange={(value) => setCode(value || "")}
+            defaultValue={selectedQuestion.starterCode[language]}
             options={{
               minimap: { enabled: false },
               fontSize: 14,
